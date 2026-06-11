@@ -1,8 +1,8 @@
 <div align='center'><img src="docs/readme_images/FNF_logo.png" width="800">
 
-<h2>Friday Night Funkin' is a rhythm game. Built using HaxeFlixel for <a href="https://ldjam.com/events/ludum-dare/47">Ludum Dare 47.</a></h2>
+<h1>Friday Night Funkin': Practice Mode+</h1>
 
-<h3>Practice Mode+</h3>
+<h2>A fork focused on fast song-section practice.</h2>
 
 This fork was made to easily practice insane sections a bit quickly. Practice Mode+ adds persistent checkpoints, quick rewind/advance, section jumping, and configurable keybinds for drilling specific song sections without replaying the whole chart.
 
@@ -10,6 +10,7 @@ This game was made with love to Newgrounds and its community. Extra love to Tom 
 
 </div>
 
+- [Download the Windows Practice Mode+ release](https://github.com/DigitalVisionStudios/Funkin-practice-plus/releases/tag/practice-plus-v0.1.0)
 - [Playable web demo on Newgrounds!](https://www.newgrounds.com/portal/view/770371)
 - [Demo download builds for Windows, Mac, and Linux from Itch.io!](https://ninja-muffin24.itch.io/funkin)
 - [Download Android builds from Google Play!](https://play.google.com/store/apps/details?id=me.funkin.fnf)
@@ -26,7 +27,20 @@ This game was made with love to Newgrounds and its community. Extra love to Tom 
 
 # Getting Started
 
-**PLEASE USE THE LINKS ABOVE IF YOU JUST WANT TO PLAY THE GAME**
+**Download the Practice Mode+ Windows ZIP from the release page if you just want to play this fork.**
+
+Extract the ZIP, then run `Funkin.exe`.
+
+## Practice Mode+ Keybinds
+
+- `4` / `Numpad 4`: rewind 5 seconds
+- `6` / `Numpad 6`: advance 5 seconds
+- `7` / `Numpad 7`: previous section
+- `9` / `Numpad 9`: next section
+- `5` / `Numpad 5`: set checkpoint
+- `8` / `Numpad 8`: return to checkpoint
+
+These can be changed in the Controls settings under the `PRACTICE` section.
 
 To learn how to install the necessary dependencies and compile the game from source, please follow our [Compiling Guide](/docs/COMPILING.md).
 
