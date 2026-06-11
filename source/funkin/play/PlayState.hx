@@ -387,6 +387,22 @@ class PlayState extends MusicBeatSubState
   public var isPracticeMode:Bool = false;
 
   /**
+   * The timestamp saved by Practice Mode+ for returning to a specific part of the song.
+   */
+  public var practiceCheckpoint:Null<Float> = null;
+
+  /**
+   * The timestamp currently being accumulated by Practice Mode+ seek inputs.
+   */
+  public var pendingPracticeTime:Null<Float> = null;
+
+  static final PRACTICE_SEEK_DELAY:Float = 0.35;
+  static final PRACTICE_CHECKPOINT_SAVE_PREFIX:String = 'practiceModePlus.checkpoint.';
+
+  var practiceSeekTimer:FlxTimer = new FlxTimer();
+  var isPracticeSeekReset:Bool = false;
+
+  /**
    * Whether the game is currently in Bot Play Mode.
    * If true, player will not gain or lose score from notes.
    */
@@ -838,6 +854,7 @@ class PlayState extends MusicBeatSubState
       trace('WARNING: PlayState instance already exists. This should not happen.');
     }
     instance = this;
+    practiceCheckpoint = loadPracticeCheckpoint();
     #if !mobile
     // TODO: Figure out how to do the flair for charting mode!! I can't figure it out for the love of god. -Zack
     if (!isChartingMode) FlxG.autoPause = false;
@@ -1045,6 +1062,7 @@ class PlayState extends MusicBeatSubState
     {
       if (!assertChartExists()) return;
 
+      vwooshTimer.cancel();
       prevScrollTargets = [];
 
       var retryEvent = new SongRetryEvent(currentDifficulty);
@@ -1073,7 +1091,7 @@ class PlayState extends MusicBeatSubState
         FlxG.sound.music.pitch = playbackRate;
       }
 
-      if (!overrideMusic && vocals != null)
+      if (!isPracticeSeekReset && !overrideMusic && vocals != null)
       {
         // Stop the vocals if they already exist.
         vocals.stop();
@@ -1096,7 +1114,7 @@ class PlayState extends MusicBeatSubState
         vocals.opponentVolume = opponentVocalsVolume;
       }
 
-      if (!fromDeathState)
+      if (!fromDeathState && !isPracticeSeekReset)
       {
         playerStrumline.vwooshNotes();
         opponentStrumline.vwooshNotes();
@@ -1118,16 +1136,20 @@ class PlayState extends MusicBeatSubState
       Highscore.tallies.combo = 0;
 
       // so the song doesn't start too early :D
-      var vwooshDelay:Float = 0.5;
+      var vwooshDelay:Float = isPracticeSeekReset ? 0.1 : 0.5;
       Conductor.instance.update(-vwooshDelay * 1000 + startTimestamp + Conductor.instance.beatLengthMs * -5);
 
       // timer for vwoosh
+      var animateNotes:Bool = !isPracticeSeekReset;
       vwooshTimer.start(vwooshDelay, function(_)
       {
         if (playerStrumline.notes.length == 0) playerStrumline.updateNotes();
         if (opponentStrumline.notes.length == 0) opponentStrumline.updateNotes();
-        playerStrumline.vwooshInNotes();
-        opponentStrumline.vwooshInNotes();
+        if (animateNotes)
+        {
+          playerStrumline.vwooshInNotes();
+          opponentStrumline.vwooshInNotes();
+        }
         Countdown.performCountdown();
       });
 
@@ -1138,6 +1160,7 @@ class PlayState extends MusicBeatSubState
       currentStage?.getBoyfriend()?.initHealthIcon(false);
       currentStage?.getDad()?.initHealthIcon(true);
 
+      isPracticeSeekReset = false;
       needsReset = false;
     }
 
@@ -1204,6 +1227,10 @@ class PlayState extends MusicBeatSubState
 
     // Attempt to pause the game.
     if ((controls.PAUSE_P || androidPause || pauseButtonCheck)) pause();
+
+    #if !mobile
+    if (handlePracticeModeInputs()) return;
+    #end
 
     #if mobile
     if (justUnpaused)
@@ -2712,6 +2739,11 @@ class PlayState extends MusicBeatSubState
       final COMMA_SEPARATED:Bool = true;
       scoreText.text = 'Score: ${FlxStringUtil.formatMoney(songScore, SHOW_DECIMALS, COMMA_SEPARATED)}';
     }
+
+    if (pendingPracticeTime != null)
+    {
+      scoreText.text += ' | SEEK: ${formatPracticeTime(pendingPracticeTime)}';
+    }
   }
 
   /**
@@ -3708,6 +3740,7 @@ class PlayState extends MusicBeatSubState
 
     // Prevent vwoosh timer from running outside PlayState (e.g Chart Editor)
     vwooshTimer.cancel();
+    practiceSeekTimer.cancel();
 
     if (overrideMusic)
     {
@@ -3883,6 +3916,142 @@ class PlayState extends MusicBeatSubState
     if (FlxG.sound.music != null) FlxG.sound.music.pause();
     if (vocals != null) vocals.pause();
   }
+
+  /**
+   * Returns the current instrumental timestamp used by Practice Mode+.
+   */
+  public function getPracticeTime():Float
+  {
+    return FlxG.sound.music?.time ?? Math.max(0, Conductor.instance.songPosition - Conductor.instance.combinedOffset);
+  }
+
+  /**
+   * Saves the current song position as the Practice Mode+ checkpoint.
+   */
+  public function setPracticeCheckpoint():Void
+  {
+    practiceCheckpoint = getPracticeTime();
+    Save.instance.modOptions.set(getPracticeCheckpointSaveKey(), practiceCheckpoint);
+    Save.instance.flush();
+  }
+
+  /**
+   * Restarts gameplay at a timestamp so notes and gameplay state are rebuilt correctly.
+   */
+  public function seekPracticeTime(targetTimeMs:Float):Void
+  {
+    var songLength:Float = FlxG.sound.music?.length ?? targetTimeMs;
+    var latestStart:Float = Math.max(0, songLength - 100);
+
+    practiceSeekTimer.cancel();
+    pendingPracticeTime = null;
+    isPracticeMode = true;
+    startTimestamp = FlxMath.bound(targetTimeMs, 0, latestStart);
+    isPracticeSeekReset = true;
+    needsReset = true;
+  }
+
+  /**
+   * Accumulates a relative seek before performing a single Practice Mode+ reset.
+   */
+  public function queuePracticeSeek(offsetMs:Float):Void
+  {
+    var songLength:Float = FlxG.sound.music?.length ?? getPracticeTime();
+    var latestStart:Float = Math.max(0, songLength - 100);
+    var baseTime:Float = pendingPracticeTime ?? getPracticeTime();
+
+    pendingPracticeTime = FlxMath.bound(baseTime + offsetMs, 0, latestStart);
+    pauseMusic();
+    practiceSeekTimer.cancel();
+    practiceSeekTimer.start(PRACTICE_SEEK_DELAY, function(_)
+    {
+      var targetTime:Null<Float> = pendingPracticeTime;
+      if (targetTime != null) seekPracticeTime(targetTime);
+    });
+  }
+
+  /**
+   * Restarts gameplay a number of chart sections away from the current position.
+   */
+  public function seekPracticeSections(sections:Int):Void
+  {
+    var baseTime:Float = pendingPracticeTime ?? getPracticeTime();
+    Conductor.instance.update(baseTime + Conductor.instance.combinedOffset, false);
+    var targetStep:Float = Conductor.instance.currentStepTime + (Conductor.instance.stepsPerMeasure * sections);
+    queuePracticeSeek(Conductor.instance.getStepTimeInMs(targetStep) - baseTime);
+  }
+
+  function getPracticeCheckpointSaveKey():String
+  {
+    return PRACTICE_CHECKPOINT_SAVE_PREFIX
+      + currentSong.id
+      + '|'
+      + currentDifficulty
+      + '|'
+      + currentVariation
+      + '|'
+      + (currentInstrumental ?? '');
+  }
+
+  function loadPracticeCheckpoint():Null<Float>
+  {
+    var savedCheckpoint:Dynamic = Save.instance.modOptions.get(getPracticeCheckpointSaveKey());
+    if (savedCheckpoint == null) return null;
+
+    var parsedCheckpoint:Float = Std.parseFloat(Std.string(savedCheckpoint));
+    return Math.isNaN(parsedCheckpoint) ? null : Math.max(0, parsedCheckpoint);
+  }
+
+  function formatPracticeTime(timeMs:Float):String
+  {
+    var totalSeconds:Int = Std.int(Math.max(0, timeMs) / 1000);
+    var minutes:Int = Std.int(totalSeconds / 60);
+    var seconds:Int = totalSeconds % 60;
+    var secondsText:String = seconds < 10 ? '0${seconds}' : '${seconds}';
+    return '${minutes}:${secondsText}';
+  }
+
+  #if !mobile
+  /**
+   * Handles the configurable Practice Mode+ shortcuts.
+   */
+  function handlePracticeModeInputs():Bool
+  {
+    if (!isPracticeMode || startingSong || isInCutscene || disableKeys || isGamePaused) return false;
+
+    if (controls.PRACTICE_CHECKPOINT_SET_P)
+    {
+      setPracticeCheckpoint();
+    }
+    else if (controls.PRACTICE_CHECKPOINT_RETURN_P && practiceCheckpoint != null)
+    {
+      seekPracticeTime(practiceCheckpoint);
+      return true;
+    }
+    else if (controls.PRACTICE_SEEK_BACK_P)
+    {
+      queuePracticeSeek(-5000);
+      return true;
+    }
+    else if (controls.PRACTICE_SEEK_FORWARD_P)
+    {
+      queuePracticeSeek(5000);
+      return true;
+    }
+    else if (controls.PRACTICE_SECTION_BACK_P)
+    {
+      seekPracticeSections(-1);
+      return true;
+    }
+    else if (controls.PRACTICE_SECTION_FORWARD_P)
+    {
+      seekPracticeSections(1);
+      return true;
+    }
+
+    return false;
+  }
+  #end
 
   /**
      * Resets the camera's zoom level and focus point.

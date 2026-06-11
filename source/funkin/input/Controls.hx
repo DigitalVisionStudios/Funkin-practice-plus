@@ -49,6 +49,12 @@ class Controls extends FlxActionSet
   var _freeplay_jump_to_top = new FunkinAction(Action.FREEPLAY_JUMP_TO_TOP);
   var _freeplay_jump_to_bottom = new FunkinAction(Action.FREEPLAY_JUMP_TO_BOTTOM);
   var _cutscene_advance = new FunkinAction(Action.CUTSCENE_ADVANCE);
+  var _practice_checkpoint_set = new FunkinAction(Action.PRACTICE_CHECKPOINT_SET);
+  var _practice_checkpoint_return = new FunkinAction(Action.PRACTICE_CHECKPOINT_RETURN);
+  var _practice_seek_back = new FunkinAction(Action.PRACTICE_SEEK_BACK);
+  var _practice_seek_forward = new FunkinAction(Action.PRACTICE_SEEK_FORWARD);
+  var _practice_section_back = new FunkinAction(Action.PRACTICE_SECTION_BACK);
+  var _practice_section_forward = new FunkinAction(Action.PRACTICE_SECTION_FORWARD);
   #if FEATURE_DEBUG_MENU
   var _debug_menu = new FunkinAction(Action.DEBUG_MENU);
   #end
@@ -250,6 +256,30 @@ class Controls extends FlxActionSet
 
   inline function get_CUTSCENE_ADVANCE() return _cutscene_advance.check();
 
+  public var PRACTICE_CHECKPOINT_SET_P(get, never):Bool;
+
+  inline function get_PRACTICE_CHECKPOINT_SET_P() return _practice_checkpoint_set.checkJustPressed();
+
+  public var PRACTICE_CHECKPOINT_RETURN_P(get, never):Bool;
+
+  inline function get_PRACTICE_CHECKPOINT_RETURN_P() return _practice_checkpoint_return.checkJustPressed();
+
+  public var PRACTICE_SEEK_BACK_P(get, never):Bool;
+
+  inline function get_PRACTICE_SEEK_BACK_P() return _practice_seek_back.checkJustPressed();
+
+  public var PRACTICE_SEEK_FORWARD_P(get, never):Bool;
+
+  inline function get_PRACTICE_SEEK_FORWARD_P() return _practice_seek_forward.checkJustPressed();
+
+  public var PRACTICE_SECTION_BACK_P(get, never):Bool;
+
+  inline function get_PRACTICE_SECTION_BACK_P() return _practice_section_back.checkJustPressed();
+
+  public var PRACTICE_SECTION_FORWARD_P(get, never):Bool;
+
+  inline function get_PRACTICE_SECTION_FORWARD_P() return _practice_section_forward.checkJustPressed();
+
   #if FEATURE_DEBUG_MENU
   public var DEBUG_MENU(get, never):Bool;
 
@@ -309,6 +339,12 @@ class Controls extends FlxActionSet
     add(_freeplay_jump_to_top);
     add(_freeplay_jump_to_bottom);
     add(_cutscene_advance);
+    add(_practice_checkpoint_set);
+    add(_practice_checkpoint_return);
+    add(_practice_seek_back);
+    add(_practice_seek_forward);
+    add(_practice_section_back);
+    add(_practice_section_forward);
     #if FEATURE_DEBUG_MENU add(_debug_menu); #end
     #if FEATURE_CHART_EDITOR add(_debug_chart); #end
     #if FEATURE_STAGE_EDITOR add(_debug_stage); #end
@@ -438,6 +474,12 @@ class Controls extends FlxActionSet
       case FREEPLAY_JUMP_TO_TOP: _freeplay_jump_to_top;
       case FREEPLAY_JUMP_TO_BOTTOM: _freeplay_jump_to_bottom;
       case CUTSCENE_ADVANCE: _cutscene_advance;
+      case PRACTICE_CHECKPOINT_SET: _practice_checkpoint_set;
+      case PRACTICE_CHECKPOINT_RETURN: _practice_checkpoint_return;
+      case PRACTICE_SEEK_BACK: _practice_seek_back;
+      case PRACTICE_SEEK_FORWARD: _practice_seek_forward;
+      case PRACTICE_SECTION_BACK: _practice_section_back;
+      case PRACTICE_SECTION_FORWARD: _practice_section_forward;
       #if FEATURE_DEBUG_MENU case DEBUG_MENU: _debug_menu; #end
       #if FEATURE_CHART_EDITOR case DEBUG_CHART: _debug_chart; #end
       #if FEATURE_STAGE_EDITOR case DEBUG_STAGE: _debug_stage; #end
@@ -530,6 +572,18 @@ class Controls extends FlxActionSet
         func(_freeplay_jump_to_bottom, JUST_PRESSED);
       case CUTSCENE_ADVANCE:
         func(_cutscene_advance, JUST_PRESSED);
+      case PRACTICE_CHECKPOINT_SET:
+        func(_practice_checkpoint_set, JUST_PRESSED);
+      case PRACTICE_CHECKPOINT_RETURN:
+        func(_practice_checkpoint_return, JUST_PRESSED);
+      case PRACTICE_SEEK_BACK:
+        func(_practice_seek_back, JUST_PRESSED);
+      case PRACTICE_SEEK_FORWARD:
+        func(_practice_seek_forward, JUST_PRESSED);
+      case PRACTICE_SECTION_BACK:
+        func(_practice_section_back, JUST_PRESSED);
+      case PRACTICE_SECTION_FORWARD:
+        func(_practice_section_forward, JUST_PRESSED);
       #if FEATURE_DEBUG_MENU
       case DEBUG_MENU:
         func(_debug_menu, JUST_PRESSED);
@@ -758,6 +812,12 @@ class Controls extends FlxActionSet
     bindKeys(Control.FREEPLAY_JUMP_TO_TOP, getDefaultKeybinds(scheme, Control.FREEPLAY_JUMP_TO_TOP));
     bindKeys(Control.FREEPLAY_JUMP_TO_BOTTOM, getDefaultKeybinds(scheme, Control.FREEPLAY_JUMP_TO_BOTTOM));
     bindKeys(Control.CUTSCENE_ADVANCE, getDefaultKeybinds(scheme, Control.CUTSCENE_ADVANCE));
+    bindKeys(Control.PRACTICE_CHECKPOINT_SET, getDefaultKeybinds(scheme, Control.PRACTICE_CHECKPOINT_SET));
+    bindKeys(Control.PRACTICE_CHECKPOINT_RETURN, getDefaultKeybinds(scheme, Control.PRACTICE_CHECKPOINT_RETURN));
+    bindKeys(Control.PRACTICE_SEEK_BACK, getDefaultKeybinds(scheme, Control.PRACTICE_SEEK_BACK));
+    bindKeys(Control.PRACTICE_SEEK_FORWARD, getDefaultKeybinds(scheme, Control.PRACTICE_SEEK_FORWARD));
+    bindKeys(Control.PRACTICE_SECTION_BACK, getDefaultKeybinds(scheme, Control.PRACTICE_SECTION_BACK));
+    bindKeys(Control.PRACTICE_SECTION_FORWARD, getDefaultKeybinds(scheme, Control.PRACTICE_SECTION_FORWARD));
     #if FEATURE_DEBUG_MENU
     bindKeys(Control.DEBUG_MENU, getDefaultKeybinds(scheme, Control.DEBUG_MENU));
     #end
@@ -801,6 +861,12 @@ class Controls extends FlxActionSet
           case Control.FREEPLAY_JUMP_TO_TOP: return [HOME];
           case Control.FREEPLAY_JUMP_TO_BOTTOM: return [END];
           case Control.CUTSCENE_ADVANCE: return [Z, ENTER];
+          case Control.PRACTICE_CHECKPOINT_SET: return [FIVE, NUMPADFIVE];
+          case Control.PRACTICE_CHECKPOINT_RETURN: return [EIGHT, NUMPADEIGHT];
+          case Control.PRACTICE_SEEK_BACK: return [FOUR, NUMPADFOUR];
+          case Control.PRACTICE_SEEK_FORWARD: return [SIX, NUMPADSIX];
+          case Control.PRACTICE_SECTION_BACK: return [SEVEN, NUMPADSEVEN];
+          case Control.PRACTICE_SECTION_FORWARD: return [NINE, NUMPADNINE];
           #if FEATURE_DEBUG_MENU case Control.DEBUG_MENU: return [GRAVEACCENT]; #end
           #if FEATURE_CHART_EDITOR case Control.DEBUG_CHART: return []; #end
           #if FEATURE_STAGE_EDITOR case Control.DEBUG_STAGE: return []; #end
@@ -833,6 +899,12 @@ class Controls extends FlxActionSet
           case Control.FREEPLAY_JUMP_TO_TOP: return [HOME];
           case Control.FREEPLAY_JUMP_TO_BOTTOM: return [END];
           case Control.CUTSCENE_ADVANCE: return [G, Z];
+          case Control.PRACTICE_CHECKPOINT_SET: return [];
+          case Control.PRACTICE_CHECKPOINT_RETURN: return [];
+          case Control.PRACTICE_SEEK_BACK: return [];
+          case Control.PRACTICE_SEEK_FORWARD: return [];
+          case Control.PRACTICE_SECTION_BACK: return [];
+          case Control.PRACTICE_SECTION_FORWARD: return [];
           #if FEATURE_DEBUG_MENU case Control.DEBUG_MENU: return [GRAVEACCENT]; #end
           #if FEATURE_CHART_EDITOR case Control.DEBUG_CHART: return []; #end
           #if FEATURE_STAGE_EDITOR case Control.DEBUG_STAGE: return []; #end
@@ -865,6 +937,12 @@ class Controls extends FlxActionSet
           case Control.FREEPLAY_JUMP_TO_TOP: return [];
           case Control.FREEPLAY_JUMP_TO_BOTTOM: return [];
           case Control.CUTSCENE_ADVANCE: return [ENTER];
+          case Control.PRACTICE_CHECKPOINT_SET: return [];
+          case Control.PRACTICE_CHECKPOINT_RETURN: return [];
+          case Control.PRACTICE_SEEK_BACK: return [];
+          case Control.PRACTICE_SEEK_FORWARD: return [];
+          case Control.PRACTICE_SECTION_BACK: return [];
+          case Control.PRACTICE_SECTION_FORWARD: return [];
           #if FEATURE_DEBUG_MENU case Control.DEBUG_MENU: return []; #end
           #if FEATURE_CHART_EDITOR case Control.DEBUG_CHART: return []; #end
           #if FEATURE_STAGE_EDITOR case Control.DEBUG_STAGE: return []; #end
@@ -965,6 +1043,18 @@ class Controls extends FlxActionSet
       #end
       case Control.CUTSCENE_ADVANCE:
         [A];
+      case Control.PRACTICE_CHECKPOINT_SET:
+        [];
+      case Control.PRACTICE_CHECKPOINT_RETURN:
+        [];
+      case Control.PRACTICE_SEEK_BACK:
+        [];
+      case Control.PRACTICE_SEEK_FORWARD:
+        [];
+      case Control.PRACTICE_SECTION_BACK:
+        [];
+      case Control.PRACTICE_SECTION_FORWARD:
+        [];
       case Control.FREEPLAY_FAVORITE:
         [Y]; // Back (i.e. Select)
       case Control.FREEPLAY_LEFT:
@@ -1407,6 +1497,13 @@ enum Control
   RESET;
   // CUTSCENE
   CUTSCENE_ADVANCE;
+  // PRACTICE
+  PRACTICE_CHECKPOINT_SET;
+  PRACTICE_CHECKPOINT_RETURN;
+  PRACTICE_SEEK_BACK;
+  PRACTICE_SEEK_FORWARD;
+  PRACTICE_SECTION_BACK;
+  PRACTICE_SECTION_FORWARD;
   // FREEPLAY
   FREEPLAY_FAVORITE;
   FREEPLAY_LEFT;
@@ -1451,6 +1548,13 @@ enum abstract Action(String) to String from String
   #end
   // CUTSCENE
   var CUTSCENE_ADVANCE = "cutscene_advance";
+  // PRACTICE
+  var PRACTICE_CHECKPOINT_SET = "practice_checkpoint_set";
+  var PRACTICE_CHECKPOINT_RETURN = "practice_checkpoint_return";
+  var PRACTICE_SEEK_BACK = "practice_seek_back";
+  var PRACTICE_SEEK_FORWARD = "practice_seek_forward";
+  var PRACTICE_SECTION_BACK = "practice_section_back";
+  var PRACTICE_SECTION_FORWARD = "practice_section_forward";
   // FREEPLAY
   var FREEPLAY_FAVORITE = "freeplay_favorite";
   var FREEPLAY_LEFT = "freeplay_left";

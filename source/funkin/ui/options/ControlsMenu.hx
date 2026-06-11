@@ -118,6 +118,12 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
         headers.add(new AtlasText(0, y, "CUTSCENE", AtlasFont.BOLD)).screenCenter(X);
         y += spacer;
       }
+      else if (currentHeader != "PRACTICE_" && name.indexOf("PRACTICE_") == 0)
+      {
+        currentHeader = "PRACTICE_";
+        headers.add(new AtlasText(0, y, "PRACTICE", AtlasFont.BOLD)).screenCenter(X);
+        y += spacer;
+      }
       else if (currentHeader != "FREEPLAY_" && name.indexOf("FREEPLAY_") == 0)
       {
         currentHeader = "FREEPLAY_";

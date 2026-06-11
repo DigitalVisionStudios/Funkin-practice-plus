@@ -60,6 +60,10 @@ class PauseSubState extends MusicBeatSubState
     text: 'Restart Song',
     callback: restartPlayState
   }, {
+    text: 'Practice Mode+',
+    callback: switchMode.bind(_, Practice),
+    filter: () -> PlayState.instance?.isPracticeMode ?? false
+  }, {
     text: 'Change Difficulty',
     callback: switchMode.bind(_, Difficulty)
   }, {
@@ -84,6 +88,33 @@ class PauseSubState extends MusicBeatSubState
     callback: switchMode.bind(_, Standard)
   } // Other entries are added dynamically.
   ];
+
+  /**
+   * Pause menu entries for Practice Mode+.
+   */
+  static final PAUSE_MENU_ENTRIES_PRACTICE:Array<PauseMenuEntry> = [{
+    text: 'Back',
+    callback: switchMode.bind(_, Standard)
+  }, {
+    text: '5: Set Checkpoint',
+    callback: setPracticeCheckpoint
+  }, {
+    text: '8: Return to Checkpoint',
+    callback: returnToPracticeCheckpoint,
+    filter: () -> PlayState.instance?.practiceCheckpoint != null
+  }, {
+    text: '4: Rewind 5 Seconds',
+    callback: seekPracticeTime.bind(_, -5000)
+  }, {
+    text: '6: Advance 5 Seconds',
+    callback: seekPracticeTime.bind(_, 5000)
+  }, {
+    text: '7: Previous Section',
+    callback: seekPracticeSection.bind(_, -1)
+  }, {
+    text: '9: Next Section',
+    callback: seekPracticeSection.bind(_, 1)
+  }];
 
   /**
    * Pause menu entries for when the game is paused during a video cutscene.
@@ -848,6 +879,8 @@ class PauseSubState extends MusicBeatSubState
 
         // Add the back button.
         currentMenuEntries = entries.concat(PAUSE_MENU_ENTRIES_DIFFICULTY.clone());
+      case PauseMode.Practice:
+        currentMenuEntries = PAUSE_MENU_ENTRIES_PRACTICE.clone();
       case PauseMode.Conversation:
         currentMenuEntries = PAUSE_MENU_ENTRIES_CONVERSATION.clone();
       case PauseMode.Cutscene:
@@ -935,6 +968,12 @@ class PauseSubState extends MusicBeatSubState
   function updateMetadataText():Void
   {
     metadataPractice.visible = PlayState.instance?.isPracticeMode ?? false;
+    metadataPractice.text = 'PRACTICE MODE+';
+    var checkpoint:Null<Float> = PlayState.instance?.practiceCheckpoint;
+    if (checkpoint != null)
+    {
+      metadataPractice.text += ' | CHECKPOINT ${formatPracticeTime(checkpoint)}';
+    }
 
     #if mobile
     if (metadata.members[0].y != camera.height - 185 && metadataPractice.visible)
@@ -948,7 +987,7 @@ class PauseSubState extends MusicBeatSubState
 
     switch (this.currentMode)
     {
-      case Standard | Difficulty:
+      case Standard | Difficulty | Practice:
         metadataDeaths.text = '${PlayState.instance?.deathCounter} Blue Balls';
       case Charting:
         metadataDeaths.text = 'Chart Editor Preview';
@@ -1090,6 +1129,63 @@ class PauseSubState extends MusicBeatSubState
   }
 
   /**
+   * Save the paused timestamp as the Practice Mode+ checkpoint.
+   */
+  static function setPracticeCheckpoint(state:PauseSubState):Void
+  {
+    if (PlayState.instance == null) return;
+
+    PlayState.instance.setPracticeCheckpoint();
+    state.regenerateMenu(Practice);
+  }
+
+  /**
+   * Restart gameplay at the saved Practice Mode+ checkpoint.
+   */
+  static function returnToPracticeCheckpoint(state:PauseSubState):Void
+  {
+    var playState:Null<PlayState> = PlayState.instance;
+    var checkpoint:Null<Float> = playState?.practiceCheckpoint;
+    if (playState == null || checkpoint == null) return;
+
+    playState.seekPracticeTime(checkpoint);
+    state.close();
+  }
+
+  /**
+   * Restart gameplay a fixed number of milliseconds from the paused timestamp.
+   */
+  static function seekPracticeTime(state:PauseSubState, offsetMs:Float):Void
+  {
+    var playState:Null<PlayState> = PlayState.instance;
+    if (playState == null) return;
+
+    playState.seekPracticeTime(playState.getPracticeTime() + offsetMs);
+    state.close();
+  }
+
+  /**
+   * Restart gameplay a fixed number of chart sections from the paused position.
+   */
+  static function seekPracticeSection(state:PauseSubState, sections:Int):Void
+  {
+    var playState:Null<PlayState> = PlayState.instance;
+    if (playState == null) return;
+
+    playState.seekPracticeSections(sections);
+    state.close();
+  }
+
+  static function formatPracticeTime(timeMs:Float):String
+  {
+    var totalSeconds:Int = Std.int(Math.max(0, timeMs) / 1000);
+    var minutes:Int = Std.int(totalSeconds / 60);
+    var seconds:Int = totalSeconds % 60;
+    var secondsText:String = seconds < 10 ? '0${seconds}' : '${seconds}';
+    return '${minutes}:${secondsText}';
+  }
+
+  /**
    * Restart the paused video cutscene, then resume the game.
    * @param state The current PauseSubState.
    */
@@ -1225,6 +1321,11 @@ enum PauseMode
    * The menu displayed when the player moves to change the game's difficulty.
    */
   Difficulty;
+
+  /**
+   * The menu containing Practice Mode+ checkpoint and seek controls.
+   */
+  Practice;
 
   /**
    * The menu displayed when the player pauses the game during a conversation.
