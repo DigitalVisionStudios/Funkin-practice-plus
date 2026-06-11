@@ -2,6 +2,10 @@
 
 <h2>Friday Night Funkin' is a rhythm game. Built using HaxeFlixel for <a href="https://ldjam.com/events/ludum-dare/47">Ludum Dare 47.</a></h2>
 
+<h3>Practice Mode+</h3>
+
+This fork was made to easily practice insane sections a bit quickly. Practice Mode+ adds persistent checkpoints, quick rewind/advance, section jumping, and configurable keybinds for drilling specific song sections without replaying the whole chart.
+
 This game was made with love to Newgrounds and its community. Extra love to Tom Fulp.
 
 </div>
