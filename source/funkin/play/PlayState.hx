@@ -2854,6 +2854,12 @@ class PlayState extends MusicBeatSubState
         {
           currentStage.getDad().holdTimer = 0;
         }
+
+        if (isTwoPlayerMode && holdNote.scoreable)
+        {
+          health += Constants.HEALTH_HOLD_BONUS_PER_SECOND * elapsed;
+          songScore += Constants.SCORE_HOLD_BONUS_PER_SECOND * elapsed;
+        }
       }
 
       if (holdNote.missedNote && !holdNote.handledMiss)
@@ -2866,6 +2872,27 @@ class PlayState extends MusicBeatSubState
           // We dropped a hold note.
           // Play miss animation, but don't penalize.
           if (currentStage != null) currentStage.getOpponent().playSingAnimation(holdNote.noteData.getDirection(), true);
+
+          if (isTwoPlayerMode && holdNote.sustainLength > Constants.HOLD_DROP_PENALTY_THRESHOLD_MS)
+          {
+            var remainingLengthSec = holdNote.sustainLength / Constants.MS_PER_SEC;
+            var healthChangeUncapped = remainingLengthSec * Constants.HEALTH_HOLD_DROP_PENALTY_PER_SECOND;
+            var healthChangeMax = Constants.HEALTH_HOLD_DROP_PENALTY_MAX - (holdNote.hitNote ? -Constants.HEALTH_MISS_PENALTY : 0);
+            var healthChange = healthChangeUncapped.clamp(healthChangeMax, 0);
+            var scoreChange:Float = Constants.SCORE_HOLD_DROP_PENALTY_PER_SECOND * remainingLengthSec;
+
+            var event:HoldNoteScriptEvent = new HoldNoteScriptEvent(NOTE_HOLD_DROP, holdNote, healthChange, scoreChange, true, Highscore.tallies.combo);
+            dispatchEvent(event);
+
+            if (event.eventCanceled) continue;
+
+            applyScore(event.score, '', event.healthChange, event.isComboBreak);
+            if (event.playSound)
+            {
+              if (vocals != null) vocals.opponentVolume = 0;
+              FunkinSound.playOnce(Paths.soundRandom('missnote', 1, 3), FlxG.random.float(0.5, 0.6));
+            }
+          }
         }
       }
     }
@@ -3209,9 +3236,29 @@ class PlayState extends MusicBeatSubState
     var inputLatencyMs:Float = inputLatencyNs.toFloat() / Constants.NS_PER_MS;
     var totalDiff:Float = diff < 0 ? diff + inputLatencyMs : diff - inputLatencyMs;
     var noteDiff:Int = Std.int(totalDiff);
+    var score = Scoring.scoreNote(noteDiff, PBOT1);
     var daRating = Scoring.judgeNote(noteDiff, PBOT1);
 
-    var event:HitNoteScriptEvent = new HitNoteScriptEvent(note, 0.0, 0, daRating, false, Highscore.tallies.combo, noteDiff, daRating == 'sick');
+    var healthChange = 0.0;
+    var isComboBreak = false;
+    switch (daRating)
+    {
+      case 'sick':
+        healthChange = Constants.HEALTH_SICK_BONUS;
+        isComboBreak = Constants.JUDGEMENT_SICK_COMBO_BREAK;
+      case 'good':
+        healthChange = Constants.HEALTH_GOOD_BONUS;
+        isComboBreak = Constants.JUDGEMENT_GOOD_COMBO_BREAK;
+      case 'bad':
+        healthChange = Constants.HEALTH_BAD_BONUS;
+        isComboBreak = Constants.JUDGEMENT_BAD_COMBO_BREAK;
+      case 'shit':
+        healthChange = Constants.HEALTH_SHIT_BONUS;
+        isComboBreak = Constants.JUDGEMENT_SHIT_COMBO_BREAK;
+    }
+
+    var event:HitNoteScriptEvent = new HitNoteScriptEvent(note, healthChange, score, daRating, isComboBreak,
+      note.scoreable ? Highscore.tallies.combo + 1 : Highscore.tallies.combo, noteDiff, daRating == 'sick');
     dispatchEvent(event);
 
     if (event.eventCanceled) return;
@@ -3224,6 +3271,13 @@ class PlayState extends MusicBeatSubState
     {
       if (vocals.legacyVoiceSystem && vocals.legacyVoiceUsesPlayer) vocals.playerVolume = playerVocalsVolume;
       vocals.opponentVolume = opponentVocalsVolume;
+    }
+
+    if (note.scoreable)
+    {
+      Highscore.tallies.totalNotesHit++;
+      applyScore(event.score, event.judgement, event.healthChange, event.isComboBreak);
+      popUpScore(event.judgement);
     }
   }
 
@@ -3327,13 +3381,19 @@ class PlayState extends MusicBeatSubState
    */
   function onOpponentNoteMiss(note:NoteSprite):Void
   {
-    var event:NoteScriptEvent = new NoteScriptEvent(NOTE_MISS, note, 0, Highscore.tallies.combo, false);
+    var event:NoteScriptEvent = new NoteScriptEvent(NOTE_MISS, note, Constants.HEALTH_MISS_PENALTY, Highscore.tallies.combo, true);
     dispatchEvent(event);
 
     if (event.eventCanceled) return;
 
     if (currentStage != null) currentStage.getOpponent().playSingAnimation(note.noteData.getDirection(), true);
-    if (vocals != null) vocals.opponentVolume = 0;
+    applyScore(Scoring.getMissScore(), 'miss', event.healthChange, true);
+
+    if (event.playSound)
+    {
+      if (vocals != null) vocals.opponentVolume = 0;
+      FunkinSound.playOnce(Paths.soundRandom('missnote', 1, 3), FlxG.random.float(0.5, 0.6));
+    }
   }
 
   /**
