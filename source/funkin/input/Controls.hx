@@ -33,6 +33,10 @@ class Controls extends FlxActionSet
   var _note_left = new FunkinAction(Action.NOTE_LEFT);
   var _note_right = new FunkinAction(Action.NOTE_RIGHT);
   var _note_down = new FunkinAction(Action.NOTE_DOWN);
+  var _p2_note_up = new FunkinAction(Action.P2_NOTE_UP);
+  var _p2_note_left = new FunkinAction(Action.P2_NOTE_LEFT);
+  var _p2_note_right = new FunkinAction(Action.P2_NOTE_RIGHT);
+  var _p2_note_down = new FunkinAction(Action.P2_NOTE_DOWN);
 
   var _accept = new FunkinAction(Action.ACCEPT);
   var _back = new FunkinAction(Action.BACK);
@@ -169,6 +173,54 @@ class Controls extends FlxActionSet
   public var NOTE_DOWN_R(get, never):Bool;
 
   inline function get_NOTE_DOWN_R() return _note_down.checkJustReleased();
+
+  public var P2_NOTE_UP(get, never):Bool;
+
+  inline function get_P2_NOTE_UP() return _p2_note_up.checkPressed();
+
+  public var P2_NOTE_LEFT(get, never):Bool;
+
+  inline function get_P2_NOTE_LEFT() return _p2_note_left.checkPressed();
+
+  public var P2_NOTE_RIGHT(get, never):Bool;
+
+  inline function get_P2_NOTE_RIGHT() return _p2_note_right.checkPressed();
+
+  public var P2_NOTE_DOWN(get, never):Bool;
+
+  inline function get_P2_NOTE_DOWN() return _p2_note_down.checkPressed();
+
+  public var P2_NOTE_UP_P(get, never):Bool;
+
+  inline function get_P2_NOTE_UP_P() return _p2_note_up.checkJustPressed();
+
+  public var P2_NOTE_LEFT_P(get, never):Bool;
+
+  inline function get_P2_NOTE_LEFT_P() return _p2_note_left.checkJustPressed();
+
+  public var P2_NOTE_RIGHT_P(get, never):Bool;
+
+  inline function get_P2_NOTE_RIGHT_P() return _p2_note_right.checkJustPressed();
+
+  public var P2_NOTE_DOWN_P(get, never):Bool;
+
+  inline function get_P2_NOTE_DOWN_P() return _p2_note_down.checkJustPressed();
+
+  public var P2_NOTE_UP_R(get, never):Bool;
+
+  inline function get_P2_NOTE_UP_R() return _p2_note_up.checkJustReleased();
+
+  public var P2_NOTE_LEFT_R(get, never):Bool;
+
+  inline function get_P2_NOTE_LEFT_R() return _p2_note_left.checkJustReleased();
+
+  public var P2_NOTE_RIGHT_R(get, never):Bool;
+
+  inline function get_P2_NOTE_RIGHT_R() return _p2_note_right.checkJustReleased();
+
+  public var P2_NOTE_DOWN_R(get, never):Bool;
+
+  inline function get_P2_NOTE_DOWN_R() return _p2_note_down.checkJustReleased();
 
   public var ACCEPT(get, never):Bool;
 
@@ -326,6 +378,10 @@ class Controls extends FlxActionSet
     add(_note_left);
     add(_note_right);
     add(_note_down);
+    add(_p2_note_up);
+    add(_p2_note_left);
+    add(_p2_note_right);
+    add(_p2_note_down);
     add(_accept);
     add(_back);
     add(_pause);
@@ -461,6 +517,10 @@ class Controls extends FlxActionSet
       case NOTE_DOWN: _note_down;
       case NOTE_LEFT: _note_left;
       case NOTE_RIGHT: _note_right;
+      case P2_NOTE_UP: _p2_note_up;
+      case P2_NOTE_DOWN: _p2_note_down;
+      case P2_NOTE_LEFT: _p2_note_left;
+      case P2_NOTE_RIGHT: _p2_note_right;
       case ACCEPT: _accept;
       case BACK: _back;
       case PAUSE: _pause;
@@ -536,6 +596,22 @@ class Controls extends FlxActionSet
         func(_note_down, PRESSED);
         func(_note_down, JUST_PRESSED);
         func(_note_down, JUST_RELEASED);
+      case P2_NOTE_UP:
+        func(_p2_note_up, PRESSED);
+        func(_p2_note_up, JUST_PRESSED);
+        func(_p2_note_up, JUST_RELEASED);
+      case P2_NOTE_LEFT:
+        func(_p2_note_left, PRESSED);
+        func(_p2_note_left, JUST_PRESSED);
+        func(_p2_note_left, JUST_RELEASED);
+      case P2_NOTE_RIGHT:
+        func(_p2_note_right, PRESSED);
+        func(_p2_note_right, JUST_PRESSED);
+        func(_p2_note_right, JUST_RELEASED);
+      case P2_NOTE_DOWN:
+        func(_p2_note_down, PRESSED);
+        func(_p2_note_down, JUST_PRESSED);
+        func(_p2_note_down, JUST_RELEASED);
       case ACCEPT:
         func(_accept, PRESSED);
         func(_accept, JUST_PRESSED);
@@ -797,6 +873,10 @@ class Controls extends FlxActionSet
     bindKeys(Control.NOTE_DOWN, getDefaultKeybinds(scheme, Control.NOTE_DOWN));
     bindKeys(Control.NOTE_LEFT, getDefaultKeybinds(scheme, Control.NOTE_LEFT));
     bindKeys(Control.NOTE_RIGHT, getDefaultKeybinds(scheme, Control.NOTE_RIGHT));
+    bindKeys(Control.P2_NOTE_UP, getDefaultKeybinds(scheme, Control.P2_NOTE_UP));
+    bindKeys(Control.P2_NOTE_DOWN, getDefaultKeybinds(scheme, Control.P2_NOTE_DOWN));
+    bindKeys(Control.P2_NOTE_LEFT, getDefaultKeybinds(scheme, Control.P2_NOTE_LEFT));
+    bindKeys(Control.P2_NOTE_RIGHT, getDefaultKeybinds(scheme, Control.P2_NOTE_RIGHT));
     bindKeys(Control.ACCEPT, getDefaultKeybinds(scheme, Control.ACCEPT));
     bindKeys(Control.BACK, getDefaultKeybinds(scheme, Control.BACK));
     bindKeys(Control.PAUSE, getDefaultKeybinds(scheme, Control.PAUSE));
@@ -848,6 +928,10 @@ class Controls extends FlxActionSet
           case Control.NOTE_DOWN: return [S, FlxKey.DOWN];
           case Control.NOTE_LEFT: return [A, FlxKey.LEFT];
           case Control.NOTE_RIGHT: return [D, FlxKey.RIGHT];
+          case Control.P2_NOTE_UP: return [I];
+          case Control.P2_NOTE_DOWN: return [K];
+          case Control.P2_NOTE_LEFT: return [J];
+          case Control.P2_NOTE_RIGHT: return [L];
           case Control.ACCEPT: return [Z, SPACE, ENTER];
           case Control.BACK: return [X, BACKSPACE, ESCAPE];
           case Control.PAUSE: return [P, ENTER, ESCAPE];
@@ -886,6 +970,10 @@ class Controls extends FlxActionSet
           case Control.NOTE_DOWN: return [S];
           case Control.NOTE_LEFT: return [A];
           case Control.NOTE_RIGHT: return [D];
+          case Control.P2_NOTE_UP: return [];
+          case Control.P2_NOTE_DOWN: return [];
+          case Control.P2_NOTE_LEFT: return [];
+          case Control.P2_NOTE_RIGHT: return [];
           case Control.ACCEPT: return [G, Z];
           case Control.BACK: return [H, X];
           case Control.PAUSE: return [ONE];
@@ -924,6 +1012,10 @@ class Controls extends FlxActionSet
           case Control.NOTE_DOWN: return [FlxKey.DOWN];
           case Control.NOTE_LEFT: return [FlxKey.LEFT];
           case Control.NOTE_RIGHT: return [FlxKey.RIGHT];
+          case Control.P2_NOTE_UP: return [];
+          case Control.P2_NOTE_DOWN: return [];
+          case Control.P2_NOTE_LEFT: return [];
+          case Control.P2_NOTE_RIGHT: return [];
           case Control.ACCEPT: return [ENTER];
           case Control.BACK: return [ESCAPE];
           case Control.PAUSE: return [ONE];
@@ -1031,6 +1123,14 @@ class Controls extends FlxActionSet
         [DPAD_LEFT, X, LEFT_STICK_DIGITAL_LEFT, RIGHT_STICK_DIGITAL_LEFT];
       case Control.NOTE_RIGHT:
         [DPAD_RIGHT, B, LEFT_STICK_DIGITAL_RIGHT, RIGHT_STICK_DIGITAL_RIGHT];
+      case Control.P2_NOTE_UP:
+        [];
+      case Control.P2_NOTE_DOWN:
+        [];
+      case Control.P2_NOTE_LEFT:
+        [];
+      case Control.P2_NOTE_RIGHT:
+        [];
       case Control.PAUSE:
         [START];
       case Control.RESET:
@@ -1486,6 +1586,11 @@ enum Control
   NOTE_DOWN;
   NOTE_UP;
   NOTE_RIGHT;
+  // PLAYER 2 NOTE
+  P2_NOTE_LEFT;
+  P2_NOTE_DOWN;
+  P2_NOTE_UP;
+  P2_NOTE_RIGHT;
   // UI
   UI_LEFT;
   UI_DOWN;
@@ -1532,6 +1637,11 @@ enum abstract Action(String) to String from String
   var NOTE_LEFT = "note_left";
   var NOTE_RIGHT = "note_right";
   var NOTE_DOWN = "note_down";
+  // PLAYER 2 NOTE
+  var P2_NOTE_UP = "p2_note_up";
+  var P2_NOTE_LEFT = "p2_note_left";
+  var P2_NOTE_RIGHT = "p2_note_right";
+  var P2_NOTE_DOWN = "p2_note_down";
   // UI
   var UI_UP = "ui_up";
   var UI_LEFT = "ui_left";

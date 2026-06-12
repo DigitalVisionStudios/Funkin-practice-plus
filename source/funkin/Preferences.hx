@@ -109,6 +109,25 @@ class Preferences
   }
 
   /**
+   * If enabled, opponent notes are controlled by the Player 2 note keybinds instead of auto-playing.
+   * @default `false`
+   */
+  public static var twoPlayerMode(get, set):Bool;
+
+  static function get_twoPlayerMode():Bool
+  {
+    return Save?.instance?.options?.twoPlayerMode ?? false;
+  }
+
+  static function set_twoPlayerMode(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.twoPlayerMode = value;
+    Save.system.flush();
+    return value;
+  }
+
+  /**
    * If disabled, flashing lights in the main menu and other areas will be less intense.
    * @default `true`
    */

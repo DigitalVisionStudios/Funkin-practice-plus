@@ -102,6 +102,7 @@ class Save implements ConsoleClass
         framerate: #if mobile refreshRate #else 60 #end,
         naughtyness: true,
         downscroll: false,
+        twoPlayerMode: false,
         flashingLights: true,
         zoomCamera: true,
         debugDisplay: 'Off',
@@ -1141,6 +1142,12 @@ typedef SaveDataOptions =
    * @default `false`
    */
   var downscroll:Bool;
+
+  /**
+   * If enabled, opponent notes are controlled by the Player 2 note keybinds instead of auto-playing.
+   * @default `false`
+   */
+  var twoPlayerMode:Bool;
 
   /**
    * If disabled, flashing lights in the main menu and other areas will be less intense.

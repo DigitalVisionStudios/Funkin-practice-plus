@@ -27,7 +27,7 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
    * if the player sets Back to Z it also set ACCEPT to X. This prevents the player from setting the controls in
    * a way the prevents them from changing more controls or exiting the menu.
    */
-  static var controlGroups:Array<Array<Control>> = [[NOTE_UP, NOTE_DOWN, NOTE_LEFT, NOTE_RIGHT], [UI_UP, UI_DOWN, UI_LEFT, UI_RIGHT, ACCEPT, BACK], [CUTSCENE_ADVANCE], [FREEPLAY_FAVORITE, FREEPLAY_LEFT, FREEPLAY_RIGHT, FREEPLAY_CHAR_SELECT], [WINDOW_FULLSCREEN, #if FEATURE_SCREENSHOTS WINDOW_SCREENSHOT, #end], [VOLUME_UP, VOLUME_DOWN, VOLUME_MUTE], [#if FEATURE_DEBUG_MENU DEBUG_MENU, #end#if FEATURE_CHART_EDITOR DEBUG_CHART, #end#if FEATURE_STAGE_EDITOR DEBUG_STAGE, #end DEBUG_DISPLAY]];
+  static var controlGroups:Array<Array<Control>> = [[NOTE_UP, NOTE_DOWN, NOTE_LEFT, NOTE_RIGHT], [P2_NOTE_UP, P2_NOTE_DOWN, P2_NOTE_LEFT, P2_NOTE_RIGHT], [UI_UP, UI_DOWN, UI_LEFT, UI_RIGHT, ACCEPT, BACK], [CUTSCENE_ADVANCE], [PRACTICE_CHECKPOINT_SET, PRACTICE_CHECKPOINT_RETURN, PRACTICE_SEEK_BACK, PRACTICE_SEEK_FORWARD, PRACTICE_SECTION_BACK, PRACTICE_SECTION_FORWARD], [FREEPLAY_FAVORITE, FREEPLAY_LEFT, FREEPLAY_RIGHT, FREEPLAY_CHAR_SELECT], [WINDOW_FULLSCREEN, #if FEATURE_SCREENSHOTS WINDOW_SCREENSHOT, #end], [VOLUME_UP, VOLUME_DOWN, VOLUME_MUTE], [#if FEATURE_DEBUG_MENU DEBUG_MENU, #end#if FEATURE_CHART_EDITOR DEBUG_CHART, #end#if FEATURE_STAGE_EDITOR DEBUG_STAGE, #end DEBUG_DISPLAY]];
 
   var itemGroups:Array<Array<InputItem>> = [for (i in 0...controlGroups.length) []];
 
@@ -110,6 +110,12 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
       {
         currentHeader = "NOTE_";
         headers.add(new AtlasText(0, y, "NOTES", AtlasFont.BOLD)).screenCenter(X);
+        y += spacer;
+      }
+      else if (currentHeader != "P2_NOTE_" && name.indexOf("P2_NOTE_") == 0)
+      {
+        currentHeader = "P2_NOTE_";
+        headers.add(new AtlasText(0, y, "PLAYER 2 NOTES", AtlasFont.BOLD)).screenCenter(X);
         y += spacer;
       }
       else if (currentHeader != "CUTSCENE_" && name.indexOf("CUTSCENE_") == 0)
