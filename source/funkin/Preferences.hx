@@ -128,6 +128,25 @@ class Preferences
   }
 
   /**
+   * If enabled, only the opponent side is controlled manually and the boyfriend side auto-plays.
+   * @default `false`
+   */
+  public static var playAsPlayerTwoOnly(get, set):Bool;
+
+  static function get_playAsPlayerTwoOnly():Bool
+  {
+    return Save?.instance?.options?.playAsPlayerTwoOnly ?? false;
+  }
+
+  static function set_playAsPlayerTwoOnly(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.playAsPlayerTwoOnly = value;
+    Save.system.flush();
+    return value;
+  }
+
+  /**
    * If disabled, flashing lights in the main menu and other areas will be less intense.
    * @default `true`
    */

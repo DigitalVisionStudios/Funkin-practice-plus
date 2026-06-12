@@ -115,7 +115,7 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
       else if (currentHeader != "P2_NOTE_" && name.indexOf("P2_NOTE_") == 0)
       {
         currentHeader = "P2_NOTE_";
-        headers.add(new AtlasText(0, y, "PLAYER 2 NOTES", AtlasFont.BOLD)).screenCenter(X);
+        headers.add(new AtlasText(0, y, "PLAYER TWO NOTES", AtlasFont.BOLD)).screenCenter(X);
         y += spacer;
       }
       else if (currentHeader != "CUTSCENE_" && name.indexOf("CUTSCENE_") == 0)

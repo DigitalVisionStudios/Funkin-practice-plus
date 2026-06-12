@@ -103,6 +103,7 @@ class Save implements ConsoleClass
         naughtyness: true,
         downscroll: false,
         twoPlayerMode: false,
+        playAsPlayerTwoOnly: false,
         flashingLights: true,
         zoomCamera: true,
         debugDisplay: 'Off',
@@ -1148,6 +1149,12 @@ typedef SaveDataOptions =
    * @default `false`
    */
   var twoPlayerMode:Bool;
+
+  /**
+   * If enabled, only the opponent side is controlled manually and the boyfriend side auto-plays.
+   * @default `false`
+   */
+  var playAsPlayerTwoOnly:Bool;
 
   /**
    * If disabled, flashing lights in the main menu and other areas will be less intense.

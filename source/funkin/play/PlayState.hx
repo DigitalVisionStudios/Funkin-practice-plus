@@ -414,6 +414,11 @@ class PlayState extends MusicBeatSubState
   public var isTwoPlayerMode:Bool = false;
 
   /**
+   * Whether the boyfriend side should auto-play while the opponent side is controlled manually.
+   */
+  public var isPlayerTwoOnlyMode:Bool = false;
+
+  /**
    * Whether the results screen should show up before returning to the chart editor.
    */
   public var isPlaytestResults:Bool = false;
@@ -785,7 +790,8 @@ class PlayState extends MusicBeatSubState
     if (params.targetInstrumental != null) currentInstrumental = params.targetInstrumental;
     isPracticeMode = params.practiceMode ?? false;
     isBotPlayMode = params.botPlayMode ?? false;
-    isTwoPlayerMode = Preferences.twoPlayerMode && !isBotPlayMode;
+    isPlayerTwoOnlyMode = Preferences.playAsPlayerTwoOnly && !isBotPlayMode;
+    isTwoPlayerMode = (Preferences.twoPlayerMode || isPlayerTwoOnlyMode) && !isBotPlayMode;
     isPlaytestResults = params.playtestResults ?? false;
     isMinimalMode = params.minimalMode ?? false;
     startTimestamp = params.startTimestamp ?? 0.0;
@@ -828,7 +834,7 @@ class PlayState extends MusicBeatSubState
     noteStyle = nulNoteStyle;
 
     // Strumlines
-    playerStrumline = new Strumline(noteStyle, !isBotPlayMode, currentChart?.scrollSpeed);
+    playerStrumline = new Strumline(noteStyle, !isBotPlayMode && !isPlayerTwoOnlyMode, currentChart?.scrollSpeed);
     opponentStrumline = new Strumline(noteStyle, isTwoPlayerMode, currentChart?.scrollSpeed);
 
     // Healthbar
@@ -2868,7 +2874,7 @@ class PlayState extends MusicBeatSubState
     for (note in playerStrumline.notes.members)
     {
       if (note == null || !note.alive) continue;
-      var r = GRhythmUtil.processWindow(note, !isBotPlayMode);
+      var r = GRhythmUtil.processWindow(note, !isBotPlayMode && !isPlayerTwoOnlyMode);
       if (r.botplayHit)
       {
         // We call onHitNote to play the proper animations,
@@ -2905,8 +2911,8 @@ class PlayState extends MusicBeatSubState
         // Calling event.cancelEvent() skips all the other logic! Neat!
         if (event.eventCanceled) continue;
 
-        // Skip handling the miss in botplay!
-        if (!isBotPlayMode)
+        // Skip handling the miss when the player side is auto-playing.
+        if (!isBotPlayMode && !isPlayerTwoOnlyMode)
         {
           // Judge the miss.
           // NOTE: This is what handles the scoring.
@@ -2928,14 +2934,14 @@ class PlayState extends MusicBeatSubState
       if (holdNote.hitNote && !holdNote.missedNote && holdNote.sustainLength > 0)
       {
         // Grant the player health.
-        if (!isBotPlayMode && holdNote.scoreable)
+        if (!isBotPlayMode && !isPlayerTwoOnlyMode && holdNote.scoreable)
         {
           health += Constants.HEALTH_HOLD_BONUS_PER_SECOND * elapsed;
           songScore += Constants.SCORE_HOLD_BONUS_PER_SECOND * elapsed;
         }
 
-        // Make sure the player keeps singing while the note is held by the bot.
-        if (isBotPlayMode && currentStage != null && currentStage.getBoyfriend() != null && currentStage.getBoyfriend().isSinging())
+        // Make sure the player keeps singing while the note is held by auto-play.
+        if ((isBotPlayMode || isPlayerTwoOnlyMode) && currentStage != null && currentStage.getBoyfriend() != null && currentStage.getBoyfriend().isSinging())
         {
           currentStage.getBoyfriend().holdTimer = 0;
         }
@@ -2950,7 +2956,7 @@ class PlayState extends MusicBeatSubState
         // vocals.playerVolume = 0;
         // if (currentStage != null && currentStage.getBoyfriend() != null) currentStage.getBoyfriend().playSingAnimation(holdNote.noteData.getDirection(), true);
 
-        if (!isBotPlayMode && holdNote.scoreable)
+        if (!isBotPlayMode && !isPlayerTwoOnlyMode && holdNote.scoreable)
         {
           if (holdNote.sustainLength > Constants.HOLD_DROP_PENALTY_THRESHOLD_MS)
           {
@@ -3030,6 +3036,13 @@ class PlayState extends MusicBeatSubState
     }
 
     processSecondPlayerInput();
+
+    if (isPlayerTwoOnlyMode)
+    {
+      inputPressQueue = [];
+      inputReleaseQueue = [];
+      return;
+    }
 
     if (inputPressQueue.length + inputReleaseQueue.length == 0) return;
 
