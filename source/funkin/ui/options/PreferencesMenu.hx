@@ -121,6 +121,16 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     },
       Preferences.downscroll, #if mobile ControlsHandler.hasExternalInputDevice
       || Preferences.controlsScheme != FunkinHitboxControlSchemes.Arrows #end);
+    createPrefItemCheckbox('Two Player Mode', 'When enabled, opponent notes are controlled by the Player Two note keybinds instead of auto-playing.',
+      function(value:Bool):Void
+      {
+        Preferences.twoPlayerMode = value;
+      }, Preferences.twoPlayerMode);
+    createPrefItemCheckbox('Player Two Only', 'When enabled, boyfriend auto-plays while you control the opponent side with Player Two keybinds.',
+      function(value:Bool):Void
+      {
+        Preferences.playAsPlayerTwoOnly = value;
+      }, Preferences.playAsPlayerTwoOnly);
     createPrefItemPercentage('Strumline Background', 'Show a semi-transparent background behind the strumline.', function(value:Int):Void
     {
       Preferences.strumlineBackgroundOpacity = value;

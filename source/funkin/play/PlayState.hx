@@ -409,6 +409,16 @@ class PlayState extends MusicBeatSubState
   public var isBotPlayMode:Bool = false;
 
   /**
+   * Whether opponent notes are controlled by the Player 2 note keybinds.
+   */
+  public var isTwoPlayerMode:Bool = false;
+
+  /**
+   * Whether the boyfriend side should auto-play while the opponent side is controlled manually.
+   */
+  public var isPlayerTwoOnlyMode:Bool = false;
+
+  /**
    * Whether the results screen should show up before returning to the chart editor.
    */
   public var isPlaytestResults:Bool = false;
@@ -780,6 +790,8 @@ class PlayState extends MusicBeatSubState
     if (params.targetInstrumental != null) currentInstrumental = params.targetInstrumental;
     isPracticeMode = params.practiceMode ?? false;
     isBotPlayMode = params.botPlayMode ?? false;
+    isPlayerTwoOnlyMode = Preferences.playAsPlayerTwoOnly && !isBotPlayMode;
+    isTwoPlayerMode = (Preferences.twoPlayerMode || isPlayerTwoOnlyMode) && !isBotPlayMode;
     isPlaytestResults = params.playtestResults ?? false;
     isMinimalMode = params.minimalMode ?? false;
     startTimestamp = params.startTimestamp ?? 0.0;
@@ -822,8 +834,8 @@ class PlayState extends MusicBeatSubState
     noteStyle = nulNoteStyle;
 
     // Strumlines
-    playerStrumline = new Strumline(noteStyle, !isBotPlayMode, currentChart?.scrollSpeed);
-    opponentStrumline = new Strumline(noteStyle, false, currentChart?.scrollSpeed);
+    playerStrumline = new Strumline(noteStyle, !isBotPlayMode && !isPlayerTwoOnlyMode, currentChart?.scrollSpeed);
+    opponentStrumline = new Strumline(noteStyle, isTwoPlayerMode, currentChart?.scrollSpeed);
 
     // Healthbar
     healthBarBG = FunkinSprite.create(0, 0, 'healthBar');
@@ -2793,7 +2805,7 @@ class PlayState extends MusicBeatSubState
     {
       if (note == null || !note.alive) continue;
       var r = GRhythmUtil.processWindow(note, false);
-      if (r.botplayHit)
+      if (!isTwoPlayerMode && r.botplayHit)
       {
         var event:NoteScriptEvent = new HitNoteScriptEvent(note, 0.0, 0, 'perfect', false, 0);
         dispatchEvent(event);
@@ -2820,6 +2832,13 @@ class PlayState extends MusicBeatSubState
           opponentStrumline.playNoteHoldCover(note.holdNoteSprite);
         }
       }
+      if (!r.cont) continue;
+
+      if (isTwoPlayerMode && note.hasMissed && !note.handledMiss)
+      {
+        onOpponentNoteMiss(note);
+        note.handledMiss = true;
+      }
     }
 
     // Process hold notes on the opponent's side.
@@ -2835,6 +2854,12 @@ class PlayState extends MusicBeatSubState
         {
           currentStage.getDad().holdTimer = 0;
         }
+
+        if (isTwoPlayerMode && holdNote.scoreable)
+        {
+          health += Constants.HEALTH_HOLD_BONUS_PER_SECOND * elapsed;
+          songScore += Constants.SCORE_HOLD_BONUS_PER_SECOND * elapsed;
+        }
       }
 
       if (holdNote.missedNote && !holdNote.handledMiss)
@@ -2847,6 +2872,27 @@ class PlayState extends MusicBeatSubState
           // We dropped a hold note.
           // Play miss animation, but don't penalize.
           if (currentStage != null) currentStage.getOpponent().playSingAnimation(holdNote.noteData.getDirection(), true);
+
+          if (isTwoPlayerMode && holdNote.sustainLength > Constants.HOLD_DROP_PENALTY_THRESHOLD_MS)
+          {
+            var remainingLengthSec = holdNote.sustainLength / Constants.MS_PER_SEC;
+            var healthChangeUncapped = remainingLengthSec * Constants.HEALTH_HOLD_DROP_PENALTY_PER_SECOND;
+            var healthChangeMax = Constants.HEALTH_HOLD_DROP_PENALTY_MAX - (holdNote.hitNote ? -Constants.HEALTH_MISS_PENALTY : 0);
+            var healthChange = healthChangeUncapped.clamp(healthChangeMax, 0);
+            var scoreChange:Float = Constants.SCORE_HOLD_DROP_PENALTY_PER_SECOND * remainingLengthSec;
+
+            var event:HoldNoteScriptEvent = new HoldNoteScriptEvent(NOTE_HOLD_DROP, holdNote, healthChange, scoreChange, true, Highscore.tallies.combo);
+            dispatchEvent(event);
+
+            if (event.eventCanceled) continue;
+
+            applyScore(event.score, '', event.healthChange, event.isComboBreak);
+            if (event.playSound)
+            {
+              if (vocals != null) vocals.opponentVolume = 0;
+              FunkinSound.playOnce(Paths.soundRandom('missnote', 1, 3), FlxG.random.float(0.5, 0.6));
+            }
+          }
         }
       }
     }
@@ -2855,7 +2901,7 @@ class PlayState extends MusicBeatSubState
     for (note in playerStrumline.notes.members)
     {
       if (note == null || !note.alive) continue;
-      var r = GRhythmUtil.processWindow(note, !isBotPlayMode);
+      var r = GRhythmUtil.processWindow(note, !isBotPlayMode && !isPlayerTwoOnlyMode);
       if (r.botplayHit)
       {
         // We call onHitNote to play the proper animations,
@@ -2892,8 +2938,8 @@ class PlayState extends MusicBeatSubState
         // Calling event.cancelEvent() skips all the other logic! Neat!
         if (event.eventCanceled) continue;
 
-        // Skip handling the miss in botplay!
-        if (!isBotPlayMode)
+        // Skip handling the miss when the player side is auto-playing.
+        if (!isBotPlayMode && !isPlayerTwoOnlyMode)
         {
           // Judge the miss.
           // NOTE: This is what handles the scoring.
@@ -2915,14 +2961,14 @@ class PlayState extends MusicBeatSubState
       if (holdNote.hitNote && !holdNote.missedNote && holdNote.sustainLength > 0)
       {
         // Grant the player health.
-        if (!isBotPlayMode && holdNote.scoreable)
+        if (!isBotPlayMode && !isPlayerTwoOnlyMode && holdNote.scoreable)
         {
           health += Constants.HEALTH_HOLD_BONUS_PER_SECOND * elapsed;
           songScore += Constants.SCORE_HOLD_BONUS_PER_SECOND * elapsed;
         }
 
-        // Make sure the player keeps singing while the note is held by the bot.
-        if (isBotPlayMode && currentStage != null && currentStage.getBoyfriend() != null && currentStage.getBoyfriend().isSinging())
+        // Make sure the player keeps singing while the note is held by auto-play.
+        if ((isBotPlayMode || isPlayerTwoOnlyMode) && currentStage != null && currentStage.getBoyfriend() != null && currentStage.getBoyfriend().isSinging())
         {
           currentStage.getBoyfriend().holdTimer = 0;
         }
@@ -2937,7 +2983,7 @@ class PlayState extends MusicBeatSubState
         // vocals.playerVolume = 0;
         // if (currentStage != null && currentStage.getBoyfriend() != null) currentStage.getBoyfriend().playSingAnimation(holdNote.noteData.getDirection(), true);
 
-        if (!isBotPlayMode && holdNote.scoreable)
+        if (!isBotPlayMode && !isPlayerTwoOnlyMode && holdNote.scoreable)
         {
           if (holdNote.sustainLength > Constants.HOLD_DROP_PENALTY_THRESHOLD_MS)
           {
@@ -3008,8 +3054,6 @@ class PlayState extends MusicBeatSubState
      */
   function processInputQueue():Void
   {
-    if (inputPressQueue.length + inputReleaseQueue.length == 0) return;
-
     // Ignore inputs during cutscenes.
     if (isInCutscene || disableKeys)
     {
@@ -3017,6 +3061,17 @@ class PlayState extends MusicBeatSubState
       inputReleaseQueue = [];
       return;
     }
+
+    processSecondPlayerInput();
+
+    if (isPlayerTwoOnlyMode)
+    {
+      inputPressQueue = [];
+      inputReleaseQueue = [];
+      return;
+    }
+
+    if (inputPressQueue.length + inputReleaseQueue.length == 0) return;
 
     // Generate a list of notes within range.
     var notesInRange:Array<NoteSprite> = playerStrumline.getNotesMayHit();
@@ -3092,6 +3147,138 @@ class PlayState extends MusicBeatSubState
     }
 
     playerStrumline.noteVibrations.tryNoteVibration();
+  }
+
+  /**
+   * Handles the opt-in Player 2 note controls for the opponent strumline.
+   */
+  function processSecondPlayerInput():Void
+  {
+    if (!isTwoPlayerMode) return;
+
+    var notesInRange:Array<NoteSprite> = opponentStrumline.getNotesMayHit();
+    var notesByDirection:Array<Array<NoteSprite>> = [[], [], [], []];
+
+    for (note in notesInRange)
+      notesByDirection[note.direction].push(note);
+
+    for (input in getSecondPlayerPresses())
+    {
+      var isAlreadyHeld = opponentStrumline.isKeyHeld(input.noteDirection);
+      opponentStrumline.pressKey(input.noteDirection, input.keyCode);
+
+      var notesInDirection:Array<NoteSprite> = notesByDirection[input.noteDirection];
+
+      if (notesInDirection.length == 0)
+      {
+        if (!isAlreadyHeld) opponentStrumline.playPress(input.noteDirection);
+      }
+      else
+      {
+        var targetNote:Null<NoteSprite> = notesInDirection.find((note) -> !note.lowPriority);
+        if (targetNote == null) targetNote = notesInDirection[0];
+        if (targetNote == null) continue;
+
+        goodOpponentNoteHit(targetNote, input);
+        notesInDirection.remove(targetNote);
+        opponentStrumline.playConfirm(input.noteDirection);
+      }
+    }
+
+    for (input in getSecondPlayerReleases())
+    {
+      opponentStrumline.playStatic(input.noteDirection);
+      opponentStrumline.releaseKey(input.noteDirection, input.keyCode);
+    }
+
+    opponentStrumline.noteVibrations.tryNoteVibration();
+  }
+
+  function getSecondPlayerPresses():Array<PreciseInputEvent>
+  {
+    var timestamp:Int64 = PreciseInputManager.getCurrentTimestamp();
+    var result:Array<PreciseInputEvent> = [];
+
+    if (controls.P2_NOTE_LEFT_P) result.push(createSecondPlayerInput(NoteDirection.LEFT, timestamp));
+    if (controls.P2_NOTE_DOWN_P) result.push(createSecondPlayerInput(NoteDirection.DOWN, timestamp));
+    if (controls.P2_NOTE_UP_P) result.push(createSecondPlayerInput(NoteDirection.UP, timestamp));
+    if (controls.P2_NOTE_RIGHT_P) result.push(createSecondPlayerInput(NoteDirection.RIGHT, timestamp));
+
+    return result;
+  }
+
+  function getSecondPlayerReleases():Array<PreciseInputEvent>
+  {
+    var timestamp:Int64 = PreciseInputManager.getCurrentTimestamp();
+    var result:Array<PreciseInputEvent> = [];
+
+    if (controls.P2_NOTE_LEFT_R) result.push(createSecondPlayerInput(NoteDirection.LEFT, timestamp));
+    if (controls.P2_NOTE_DOWN_R) result.push(createSecondPlayerInput(NoteDirection.DOWN, timestamp));
+    if (controls.P2_NOTE_UP_R) result.push(createSecondPlayerInput(NoteDirection.UP, timestamp));
+    if (controls.P2_NOTE_RIGHT_R) result.push(createSecondPlayerInput(NoteDirection.RIGHT, timestamp));
+
+    return result;
+  }
+
+  function createSecondPlayerInput(direction:NoteDirection, timestamp:Int64):PreciseInputEvent
+  {
+    return {
+      noteDirection: direction,
+      timestamp: timestamp,
+      keyCode: 1000 + direction
+    };
+  }
+
+  function goodOpponentNoteHit(note:NoteSprite, input:PreciseInputEvent):Void
+  {
+    var diff:Float = Conductor.instance.songPosition - note.noteData.time;
+    var inputLatencyNs:Int64 = PreciseInputManager.getCurrentTimestamp() - input.timestamp;
+    var inputLatencyMs:Float = inputLatencyNs.toFloat() / Constants.NS_PER_MS;
+    var totalDiff:Float = diff < 0 ? diff + inputLatencyMs : diff - inputLatencyMs;
+    var noteDiff:Int = Std.int(totalDiff);
+    var score = Scoring.scoreNote(noteDiff, PBOT1);
+    var daRating = Scoring.judgeNote(noteDiff, PBOT1);
+
+    var healthChange = 0.0;
+    var isComboBreak = false;
+    switch (daRating)
+    {
+      case 'sick':
+        healthChange = Constants.HEALTH_SICK_BONUS;
+        isComboBreak = Constants.JUDGEMENT_SICK_COMBO_BREAK;
+      case 'good':
+        healthChange = Constants.HEALTH_GOOD_BONUS;
+        isComboBreak = Constants.JUDGEMENT_GOOD_COMBO_BREAK;
+      case 'bad':
+        healthChange = Constants.HEALTH_BAD_BONUS;
+        isComboBreak = Constants.JUDGEMENT_BAD_COMBO_BREAK;
+      case 'shit':
+        healthChange = Constants.HEALTH_SHIT_BONUS;
+        isComboBreak = Constants.JUDGEMENT_SHIT_COMBO_BREAK;
+    }
+
+    var event:HitNoteScriptEvent = new HitNoteScriptEvent(note, healthChange, score, daRating, isComboBreak,
+      note.scoreable ? Highscore.tallies.combo + 1 : Highscore.tallies.combo, noteDiff, daRating == 'sick');
+    dispatchEvent(event);
+
+    if (event.eventCanceled) return;
+
+    opponentStrumline.hitNote(note);
+    if (event.doesNotesplash) opponentStrumline.playNoteSplash(note.noteData.getDirection());
+    if (note.isHoldNote && note.holdNoteSprite != null) opponentStrumline.playNoteHoldCover(note.holdNoteSprite);
+
+    if (vocals != null)
+    {
+      if (vocals.legacyVoiceSystem && vocals.legacyVoiceUsesPlayer) vocals.playerVolume = playerVocalsVolume;
+      vocals.opponentVolume = opponentVocalsVolume;
+    }
+
+    if (note.scoreable)
+    {
+      Highscore.tallies.totalNotesHit++;
+      applyScore(event.score, event.judgement, event.healthChange, event.isComboBreak);
+      popUpScore(event.judgement);
+    }
   }
 
   function goodNoteHit(note:NoteSprite, input:PreciseInputEvent):Void
@@ -3185,6 +3372,26 @@ class PlayState extends MusicBeatSubState
     if (playSound)
     {
       if (vocals != null) vocals.playerVolume = 0;
+      FunkinSound.playOnce(Paths.soundRandom('missnote', 1, 3), FlxG.random.float(0.5, 0.6));
+    }
+  }
+
+  /**
+   * Called when an opponent note leaves the hit window in 2 Player Mode.
+   */
+  function onOpponentNoteMiss(note:NoteSprite):Void
+  {
+    var event:NoteScriptEvent = new NoteScriptEvent(NOTE_MISS, note, Constants.HEALTH_MISS_PENALTY, Highscore.tallies.combo, true);
+    dispatchEvent(event);
+
+    if (event.eventCanceled) return;
+
+    if (currentStage != null) currentStage.getOpponent().playSingAnimation(note.noteData.getDirection(), true);
+    applyScore(Scoring.getMissScore(), 'miss', event.healthChange, true);
+
+    if (event.playSound)
+    {
+      if (vocals != null) vocals.opponentVolume = 0;
       FunkinSound.playOnce(Paths.soundRandom('missnote', 1, 3), FlxG.random.float(0.5, 0.6));
     }
   }
